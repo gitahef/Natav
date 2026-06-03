@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>עזר ניתוב תעסוקתי - מחוץ לחיפה</title>
+    <style>
+        :root {
+            --primary-color: #008080; /* טורקיז */
+            --dark-blue: #0A2540; /* כחול כהה סטארטאפ */
+            --light-bg: #F4F6F9;
+            --white: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-bg);
+            color: var(--dark-blue);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background-color: var(--dark-blue);
+            color: var(--white);
+            padding: 15px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .chat-box {
+            padding: 20px;
+            min-height: 250px;
+            max-height: 400px;
+            overflow-y: auto;
+            background-color: #FAFBFD;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .bot-message {
+            background-color: #E8F0FE;
+            color: var(--dark-blue);
+            align-self: flex-start;
+            border-right: 4px solid var(--primary-color);
+        }
+
+        .search-area {
+            padding: 15px;
+            background: var(--white);
+            border-top: 1px solid #E2E8F0;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #CBD5E1;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #006666;
+        }
+
+        .result-card {
+            background: #F1F5F9;
+            border: 1px solid #E2E8F0;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+
+        .copy-btn {
+            background-color: var(--dark-blue);
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">עזר ניתוב לתושבי חוץ</div>
+    
+    <div class="chat-box" id="chatBox">
+        <div class="message bot-message">
+            שלום! הקלידי את שם היישוב של המשתתף (מחדרה וצפונה) כדי לדעת לאן לשייך אותו.
+        </div>
+    </div>
+
+    <div class="search-area">
+        <input type="text" id="cityInput" placeholder="הקלידי שם יישוב... (למשל: עתלית, נהריה)" onkeypress="handleKeyPress(event)">
+        <button onclick="searchCity()">חפשי</button>
+    </div>
+</div>
+
+<script>
+// מאגר המידע של היישובים והמרכזים
+const database = {
+    // מרכזי מעברים
+    "עתלית": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "קיסריה": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "מעיין צבי": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "מעגן מיכאל": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "נחשולים": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "דור": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "צרופה": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "גבע כרמל": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "עין איילה": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "כרם מהרל": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "ניר עציון": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "עין הוד": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "החותרים": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "מגדים": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "נווה ים": { center: "מעברים כרמל מנשה", type: "מועצה אזורית חוף הכרמל" },
+    "קציר": { center: "מעברים כרמל מנשה", type: "מועצה אזורית מנשה" },
+    "מצפה אילן": { center: "מעברים כרמל מנשה", type: "מועצה אזורית מנשה" },
+    "עין עירון": { center: "מעברים כרמל מנשה", type: "מועצה אזורית מנשה" },
+    "ברקאי": { center: "מעברים כרמל מנשה", type: "מועצה אזורית מנשה" },
+    "מענית": { center: "מעברים כרמל מנשה", type: "מועצה אזורית מנשה" },
+    "מגל": { center: "מעברים כרמל מנשה", type: "מועצה אזורית מנשה" },
+    "גן שמואל": { center: "מעברים כרמל מנשה", type: "מועצה אזורית מנשה" },
+    "רגבים": { center: "מעברים כרמל מנשה", type: "מועצה אזורית מנשה" },
+    "עמיקם": { center: "מעברים כרמל מנשה", type: "מועצה אזורית אלונה" },
+    "גבעת נילי": { center: "מעברים כרמל מנשה", type: "מועצה אזורית אלונה" },
+    "אביאל": { center: "מעברים כרמל מנשה", type: "מועצה אזורית אלונה" },
+
+    "רמת ישי": { center: "מעברים בעמק", type: "מועצה מקומית / עמק יזרעאל" },
+    "נהלל": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "גבעת אלה": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "שמשית": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "תמרת": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "מזרע": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "גניגר": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "שריד": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "יפעת": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "גבת": { center: "מעברים בעמק", type: "מועצה אזורית עמק יזרעאל" },
+    "כפר תבור": { center: "מעברים בעמק", type: "מועצה מקומית באזור העמקים" },
+    "עין השופט": { center: "מעברים בעמק", type: "מועצה אזורית מגידו" },
+    "דליה": { center: "מעברים בעמק", type: "מועצה אזורית מגידו" },
+    "רמות מנשה": { center: "מעברים בעמק", type: "מועצה אזורית מגידו" },
+    "גלעד": { center: "מעברים בעמק", type: "מועצה אזורית מגידו" },
+    "כפר חסידים": { center: "מעברים בעמק", type: "מועצה אזורית זבולון" },
+    "יגור": { center: "מעברים בעמק", type: "מועצה אזורית זבולון" },
+    "רכסים": { center: "מעברים בעמק", type: "מועצה מקומית באזור זבולון" },
+    "נופית": { center: "מעברים בעמק", type: "מועצה אזורית זבולון" },
+    "שער העמקים": { center: "מעברים בעמק", type: "מועצה אזורית זבולון" },
+
+    "שלומי": { center: "מעברים גליל מערבי", type: "מועצה מקומית בגליל המערבי" },
+    "ראש הנקרה": { center: "מעברים גליל מערבי", type: "מועצה אזורית מטה אשר" },
+    "גשר הזיו": { center: "מעברים גליל מערבי", type: "מועצה אזורית מטה אשר" },
+    "שבי ציון": { center: "מעברים גליל מערבי", type: "מועצה אזורית מטה אשר" },
+    "רגבה": { center: "מעברים גליל מערבי", type: "מועצה אזורית מטה אשר" },
+    "כברי": { center: "מעברים גליל מערבי", type: "מועצה אזורית מטה אשר" },
+    "אילון": { center: "מעברים גליל מערבי", type: "מועצה אזורית מטה אשר" },
+    "מצובה": { center: "מעברים גליל מערבי", type: "מועצה אזורית מטה אשר" },
+    "חניתה": { center: "מעברים גליל מערבי", type: "מועצה אזורית מטה אשר" },
+    "מעונה": { center: "מעברים גליל מערבי", type: "מועצה אזורית מעלה יוסף" },
+
+    // מרכזי צעירים עירוניים
+    "חדרה": { center: "מרכז צעירים חדרה", type: "עירייה" },
+    "אור עקיבא": { center: "מרכז צעירים אור עקיבא", type: "עירייה" },
+    "פרדס חנה": { center: "מרכז צעירים פרדס חנה-כרכור", type: "מועצה מקומית" },
+    "פרדס חנה-כרכור": { center: "מרכז צעירים פרדס חנה-כרכור", type: "מועצה מקומית" },
+    "כרכור": { center: "מרכז צעירים פרדס חנה-כרכור", type: "מועצה מקומית" },
+    "בנימינה": { center: "מרכז צעירים בנימינה-גבעת עדה", type: "מועצה מקומית" },
+    "גבעת עדה": { center: "מרכז צעירים בנימינה-גבעת עדה", type: "מועצה מקומית" },
+    "זכרון יעקב": { center: "מרכז צעירים זכרון יעקב", type: "מועצה מקומית" },
+    "באקה אל-גרבייה": { center: "מרכז צעירים באקה אל-גרבייה", type: "עירייה" },
+    "אום אל-פחם": { center: "מרכז צעירים אום אל-פחם", type: "עירייה" },
+    
+    "קרית אתא": { center: "מרכז צעירים קרית אתא", type: "עירייה" },
+    "קרית מוצקין": { center: "מרכז צעירים קרית מוצקין", type: "עירייה" },
+    "קרית ביאליק": { center: "מרכז צעירים קרית ביאליק", type: "עירייה" },
+    "קרית ים": { center: "מרכז צעירים קרית ים", type: "עירייה" },
+    "נשר": { center: "מרכז צעירים נשר", type: "עירייה" },
+    "טירת כרמל": { center: "מרכז צעירים טירת כרמל", type: "עירייה" },
+    
+    "יקנעם": { center: "מרכז צעירים יקנעם עילית", type: "עירייה" },
+    "יקנעם עילית": { center: "מרכז צעירים יקנעם עילית", type: "עירייה" },
+    "עפולה": { center: "מרכז צעירים עפולה", type: "עירייה" },
+    "מגדל העמק": { center: "מרכז צעירים mגדל העמק", type: "עירייה" },
+    "נוף הגליל": { center: "מרכז צעירים נוף הגליל", type: "עירייה" },
+    "נצרת": { center: "מרכז צעירים נצרת", type: "עירייה" },
+    "קרית טבעון": { center: "מרכז צעירים קרית טבעון", type: "מועצה מקומית" },
+    "טבעון": { center: "מרכז צעירים קרית טבעון", type: "מועצה מקומית" },
+    "שפרעם": { center: "מרכז צעירים שפרעם", type: "עירייה" },
+    
+    "עכו": { center: "מרכז צעירים עכו", type: "עירייה" },
+    "נהריה": { center: "מרכז צעירים נהריה", type: "עירייה" },
+    "כרמיאל": { center: "מרכז צעירים כרמיאל", type: "עירייה" },
+    "מעלות": { center: "מרכז צעירים מעלות תרשיחא", type: "עירייה" },
+    "מעלות תרשיחא": { center: "מרכז צעירים מעלות תרשיחא", type: "עירייה" },
+    "צפת": { center: "מרכז צעירים צפת", type: "עירייה" },
+    "קרית שמונה": { center: "מרכז צעירים קרית שמונה", type: "עירייה" },
+    "חצור הגלילית": { center: "מרכז צעירים חצור הגלילית", type: "מועצה מקומית" },
+    "ראש פינה": { center: "מרכז צעירים ראש פינה", type: "מועצה מקומית" }
+};
+
+function handleKeyPress(event) {
+    if (event.key === "Enter") {
+        searchCity();
+    }
+}
+
+function normalizeText(text) {
+    return text.trim().replace(/["'`׳]/g, "").replace(/-/g, " ");
+}
+
+function searchCity() {
+    const input = document.getElementById("cityInput");
+    const chatBox = document.getElementById("chatBox");
+    const rawCityName = input.value;
+    const cityName = normalizeText(rawCityName);
+
+    if (!cityName) return;
+
+    // הוספת הודעת המשתמש לצ'אט
+    chatBox.innerHTML += `<div class="message" style="background-color: #E2E8F0; align-self: flex-end; text-align: left;">${rawCityName}</div>`;
+    
+    let found = false;
+    let matchData = null;
+
+    // חיפוש חלקי במאגר
+    for (let key in database) {
+        if (normalizeText(key) === cityName || cityName.includes(normalizeText(key)) || normalizeText(key).includes(cityName)) {
+            matchData = database[key];
+            found = true;
+            break;
+        }
+    }
+
+    if (found) {
+        const messageText = `שלום, מכיוון שאינך תושב/ת חיפה, אנו ממליצים לך לפנות למרכז הרלוונטי ליישוב שלך: *${matchData.center}* (${matchData.type}), המעניק ליווי תעסוקתי, הכוון לקריירה והכשרות באזורך. בהצלחה!`;
+        
+        chatBox.innerHTML += `
+            <div class="message bot-message">
+                <strong>נמצא התאמה!</strong><br>
+                היישוב שייך ל: <strong>${matchData.center}</strong>.<br><br>
+                <div class="result-card">
+                    <span id="textToCopy">${messageText}</span><br>
+                    <button class="copy-btn" onclick="copyText()">העתיקי נוסח למשתתף</button>
+                </div>
+            </div>`;
+    } else {
+        // הגנה למקרה שהיישוב לא ברשימה
+        chatBox.innerHTML += `
+            <div class="message bot-message" style="border-right-color: #EF4444;">
+                לא מצאתי את היישוב <strong>"${rawCityName}"</strong> במאגר האוטומטי.<br><br>
+                💡 <strong>הנחיה לנתבת:</strong> שאלי את המשתתף אם מדובר במועצה אזורית/קיבוץ (ואז יש להפנות למרכז <strong>"מעברים"</strong> הכי קרוב אליו), או עיר גדולה (ואז יש להפנות ל<strong>מרכז צעירים</strong> העירוני שלו).
+            </div>`;
+    }
+
+    input.value = "";
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function copyText() {
+    const text = document.getElementById("textToCopy").innerText;
+    navigator.clipboard.writeText(text).then(() => {
+        alert("הטקסט הועתק בהצלחה! ניתן להדביק בוואטסאפ או במייל.");
+    });
+}
+</script>
+
+</body>
+</html>
